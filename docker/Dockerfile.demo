@@ -1,0 +1,48 @@
+# Chain-SLAM (IROS 2026) -- headless replication demo image.
+#
+# Layered on the UPSTREAM image (docker/Dockerfile: ROS Noetic + GTSAM 4.0.3),
+# then runs the upstream in-container steps non-interactively:
+#   docker/install_open3d.sh  (Open3D 0.15.1 C++ from source, libstdc++ ABI)
+#   docker/build_ws.sh        (livox_ros_driver clone + catkin_make)
+# and pre-generates a small synthetic 3-session dataset (LiDAR + IMU + GNSS bags).
+#
+# Build (from the repo root):
+#   docker build -t osrr/ai4ce__chain-slam:upstream docker/
+#   docker build -f docker/Dockerfile.demo -t osrr/ai4ce__chain-slam:demo .
+# Run (headless, self-terminating; prints "[demo] RESULT: PASS|FAIL"):
+#   docker run --rm --name osrr_chainslam osrr/ai4ce__chain-slam:demo
+# Keep the outputs (maps, poses, logs) on the host:
+#   docker run --rm --name osrr_chainslam -v $PWD/demo_out:/demo_out osrr/ai4ce__chain-slam:demo
+# Env: ROS master port defaults to 11385 (ROS_MASTER_URI=http://localhost:11385).
+#
+# No GPU is needed (CPU-only C++ / GTSAM / Open3D).
+ARG BASE=osrr/ai4ce__chain-slam:upstream
+FROM ${BASE}
+
+ENV DEBIAN_FRONTEND=noninteractive
+SHELL ["/bin/bash", "-c"]
+
+# --- Open3D 0.15.1 via the upstream script (SUDO=command: running as root, no sudo) ---
+COPY docker/install_open3d.sh /tmp/install_open3d.sh
+RUN SUDO=command JOBS=12 bash /tmp/install_open3d.sh \
+    && rm -rf /opt/Open3D/build /var/lib/apt/lists/*
+
+RUN apt-get update && apt-get install -y --no-install-recommends python3-numpy \
+    && rm -rf /var/lib/apt/lists/*
+
+# build_ws.sh runs with `set -u`; /opt/ros/noetic/setup.bash references ROS_MASTER_URI,
+# which is unset in a non-interactive build -> define it before the script runs.
+ENV ROS_MASTER_URI=http://localhost:11385
+
+# --- catkin workspace = the repo itself (build_ws.sh uses the repo root as WS root) ---
+WORKDIR /root/chain_slam_ws
+COPY src ./src
+COPY docker ./docker
+RUN set -o pipefail && bash docker/build_ws.sh 2>&1 | tail -n 40 \
+    && test -x devel/lib/fast_lio_sam/fastlio_sam_mapping
+
+# --- synthetic multi-session data (3 sessions, ~0.6 GB of bags) ---
+RUN source /opt/ros/noetic/setup.bash \
+    && python3 docker/demo/make_synthetic_bags.py /data/synthetic
+
+CMD ["bash", "/root/chain_slam_ws/docker/demo/run_demo.bash"]
