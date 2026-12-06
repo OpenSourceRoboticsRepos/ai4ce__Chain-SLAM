@@ -4,23 +4,23 @@ year: 2026
 repo: ai4ce__Chain-SLAM
 url: https://github.com/ai4ce/Chain-SLAM
 commit: 225a3e8
-paper: Chain-SLAM: Globally Consistent Backend for Multi-Session LiDAR SLAM via Chained Loop Closure
+paper: "Chain-SLAM: Globally Consistent Backend for Multi-Session LiDAR SLAM via Chained Loop Closure"
 languages: C++
 ros: ROS 1 Noetic
 upstream_docker: Dockerfile works (base env only; Open3D + catkin build are manual in-container scripts, run non-interactively in Dockerfile.demo)
 replication_files: CLAUDE.md, docker/Dockerfile.demo, docker/demo/make_synthetic_bags.py, docker/demo/run_demo.bash, docker/demo/eval_demo.py, docker/demo/synthetic_demo.yaml, docker/demo/synthetic_demo.launch
 base_image: osrr/ai4ce__chain-slam:upstream (upstream docker/Dockerfile, FROM osrf/ros:noetic-desktop-full)
-gpu_required: no
+gpu_required: "no"
 data: synthetic (3 generated sessions LiDAR+IMU+GNSS, ~0.8 GB of bags baked into the image; MARS/NCLT bags not published)
-demo: 3-session chained mapping (README pipeline, headless): load previous map, play bag, GPS-triggered FPFH/RANSAC merge, direct + chained loop closures, save; ATE vs ground truth
+demo: "3-session chained mapping (README pipeline, headless): load previous map, play bag, GPS-triggered FPFH/RANSAC merge, direct + chained loop closures, save; ATE vs ground truth"
 run_command: docker build -t osrr/ai4ce__chain-slam:upstream docker/ && docker build -f docker/Dockerfile.demo -t osrr/ai4ce__chain-slam:demo . && docker run --rm --name osrr_chainslam osrr/ai4ce__chain-slam:demo
 result: partial
-result_detail: synthetic 3 sessions: 202 keyframes, map merge in sessions 1&2, 94 direct + 39 chained closures, multi-session ATE RMSE 0.385 m -> [demo] RESULT: PASS; paper datasets (MARS/NCLT bags) unavailable
+result_detail: "synthetic 3 sessions: 202 keyframes, map merge in sessions 1&2, 94 direct + 39 chained closures, multi-session ATE RMSE 0.385 m -> [demo] RESULT: PASS; paper datasets (MARS/NCLT bags) unavailable"
 fixes: build_ws.sh set -u fails sourcing setup.bash without ROS_MASTER_URI (ENV set); install_open3d.sh needs SUDO=command as root; headless launch without rviz; synthetic data generator since dataset links are placeholders/HF 401; demo config historyKeyframeSearchNum 20->8 and RANSAC fitness 0.5->0.6 to avoid cross-session submap contamination
 image_size: 6.83 GB (upstream 4.76 GB)
 build_minutes: 25
 work_minutes: 85
-date: 2026-12-05
+date: "2026-12-05"
 ---
 
 ## Summary
