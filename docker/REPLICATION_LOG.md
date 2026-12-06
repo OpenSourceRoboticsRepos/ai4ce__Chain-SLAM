@@ -67,7 +67,8 @@ Node log excerpt (session 2): `[GPS_MAP_MERGE] Applied transform to 9 new keyfra
 ## How to reproduce
 
 ```bash
-cd /data/ecervera/OSRR/IROS/2026/repos/ai4ce__Chain-SLAM
+git clone -b osrr-replication https://github.com/OpenSourceRoboticsRepos/ai4ce__Chain-SLAM.git
+cd ai4ce__Chain-SLAM
 docker build --progress=plain -t osrr/ai4ce__chain-slam:upstream docker/
 docker build --progress=plain -f docker/Dockerfile.demo -t osrr/ai4ce__chain-slam:demo .
 docker run --rm --name osrr_chainslam osrr/ai4ce__chain-slam:demo
